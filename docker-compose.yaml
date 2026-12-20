@@ -1,0 +1,18 @@
+services:
+  gateway:
+    image: nousresearch/hermes-agent:v1.0.7
+    container_name: hermes-techwriting-harness
+    restart: unless-stopped
+    command: ["gateway", "run"]
+    volumes:
+      - ./data:/opt/data
+    ports:
+      - "127.0.0.1:9120:9120"
+    environment:
+      TZ: Asia/Novosibirsk
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:9120/health')\""]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s

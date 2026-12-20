@@ -1,0 +1,17 @@
+id = "task-id"
+type = "edit"
+language = "ru"
+output_format = "markdown"
+goal = "Цель задачи"
+document_type = "generic"
+input_mode = "file"
+output_type = "document"
+audience = "unspecified"
+detail_level = "standard"
+allow_network = false
+allow_original_writes = false
+deliverables = ["document.md"]
+
+[[requirements]]
+id = "REQ-001"
+text = "Требование к результату"
