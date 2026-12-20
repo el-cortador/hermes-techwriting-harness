@@ -1,0 +1,7 @@
+.env
+config.yaml
+secrets/
+*password*
+learned-skills/
+inbox/*
+!inbox/.gitkeep

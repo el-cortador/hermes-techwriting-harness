@@ -1,0 +1,23 @@
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120
+  public_url: "http://localhost:9120"
+
+skills:
+  write_approval: true
+  create_dir: /opt/data/learned-skills
+
+memory:
+  write_approval: true
+
+curator:
+  enabled: true
+  consolidate: false
+  prune_builtins: false
+  backup:
+    enabled: true
+    keep: 5
+
+security:
+  allow_lazy_installs: false

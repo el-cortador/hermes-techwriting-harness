@@ -1,0 +1,38 @@
+name: ${COMPOSE_PROJECT_NAME:-hermes-docs-harness}
+
+services:
+  hermes:
+    build:
+      context: ../..
+      dockerfile: adapters/hermes/Dockerfile
+      args:
+        HERMES_IMAGE: ${HERMES_IMAGE:?set pinned HERMES_IMAGE in .env}
+    image: ${HERMES_DOCS_IMAGE:-hermes-docs-harness:local}
+    container_name: ${HERMES_CONTAINER_NAME:-hermes-docs-harness}
+    command: ["gateway", "run"]
+    restart: unless-stopped
+    environment:
+      API_SERVER_ENABLED: "false"
+      PYTHONDONTWRITEBYTECODE: "1"
+    ports:
+      - "127.0.0.1:${HERMES_WEBAPP_PORT:-9120}:9120"
+    volumes:
+      - hermes-data:/opt/data
+      - hermes-learned:/opt/data/learned-skills
+      - ../../:/opt/docs-harness:ro
+      - ../../tasks:/opt/docs-harness/tasks:rw
+      - ./inbox:/workspace/inbox:ro
+      - ./skills/docs-harness:/opt/data/skills/docs-harness:ro
+    networks:
+      - hermes-docs-net
+
+volumes:
+  hermes-data:
+    name: ${HERMES_DATA_VOLUME:-hermes-docs-harness-data}
+  hermes-learned:
+    name: ${HERMES_LEARNED_VOLUME:-hermes-docs-harness-learned}
+
+networks:
+  hermes-docs-net:
+    name: ${HERMES_NETWORK_NAME:-hermes-docs-harness-net}
+    driver: bridge
