@@ -1,0 +1,27 @@
+id = "default"
+description = "Общий жизненный цикл документационной задачи без проектных данных"
+contract = "AGENTS.md"
+configuration = "harness.toml"
+style = "rules/style.md"
+evidence = "rules/evidence.md"
+terminology = "rules/terminology.tsv"
+document_types = "rules/document-types.toml"
+lifecycle = ["new", "work", "check", "diff", "finalize"]
+
+[commands]
+new = "python -m doc_harness new"
+check = "python -m doc_harness check"
+diff = "python -m doc_harness diff"
+finalize = "python -m doc_harness finalize"
+
+[prompts]
+create = "prompts/create.md"
+edit = "prompts/edit.md"
+review = "prompts/review.md"
+localize = "prompts/localize.md"
+specification = "prompts/specification.md"
+spec2doc = "prompts/spec2doc.md"
+api-docs = "prompts/api-docs.md"
+ui-guide = "prompts/ui-guide.md"
+release-notes = "prompts/release-notes.md"
+formal-docs = "prompts/formal-docs.md"

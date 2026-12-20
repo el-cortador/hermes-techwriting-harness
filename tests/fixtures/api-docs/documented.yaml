@@ -1,0 +1,17 @@
+openapi: 3.0.0
+info:
+  title: Documented API
+  version: "1.0"
+paths:
+  /v1/scans:
+    get:
+      summary: Список проверок
+      responses:
+        "200":
+          description: Список получен
+  /v1/legacy:
+    delete:
+      summary: Устаревшая операция
+      responses:
+        "204":
+          description: Удалено

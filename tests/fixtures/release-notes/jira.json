@@ -1,0 +1,13 @@
+[
+  {
+    "key": "DEMO-101",
+    "type": "Story",
+    "status": "Done",
+    "summary": "Проверка уязвимостей",
+    "description": "Добавлена возможность запускать проверку уязвимостей сохранённого проекта и просматривать её идентификатор.",
+    "fixVersion": "2.0",
+    "components": ["Security"],
+    "releaseDate": "2026-12-20",
+    "support": "support@example.com"
+  }
+]

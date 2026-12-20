@@ -226,3 +226,12 @@ __marimo__/
 CLAUDE.md
 TASKS.md
 GEMINI.md
+
+# Local documentation tasks and project-specific rules
+/tasks/*
+!/tasks/.gitkeep
+/local/
+/data/
+/adapters/hermes/inbox/*
+!/adapters/hermes/inbox/.gitkeep
+/adapters/hermes/config.yaml

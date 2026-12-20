@@ -21,11 +21,13 @@ def _parser() -> argparse.ArgumentParser:
     new.add_argument("--goal", required=True)
     new.add_argument("--language", default="ru", choices=["ru", "en"])
     new.add_argument("--source", required=True, action="append")
-    new.add_argument("--document-type", default="generic")
+    new.add_argument("--document-type")
     new.add_argument("--input-mode")
     new.add_argument("--output-type")
     new.add_argument("--deliverable", action="append")
     new.add_argument("--requirement", action="append")
+    new.add_argument("--api-documented", help="documented OpenAPI YAML path relative to source/")
+    new.add_argument("--api-product", help="product OpenAPI YAML path relative to source/")
 
     for command, help_text in (("check", "run applicable checks"), ("diff", "compare source and work"), ("finalize", "validate and publish deliverables")):
         subparser = subparsers.add_parser(command, help=help_text)
@@ -37,6 +39,11 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.command == "new":
+            if bool(args.api_documented) != bool(args.api_product):
+                raise HarnessError("--api-documented and --api-product must be provided together")
+            api_comparison = None
+            if args.api_documented:
+                api_comparison = {"documented_file": args.api_documented, "product_file": args.api_product}
             task = new_task(
                 args.task_id,
                 args.type,
@@ -48,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
                 output_type=args.output_type,
                 deliverables=args.deliverable,
                 requirements=args.requirement,
+                api_comparison=api_comparison,
             )
             print(task)
             return 0

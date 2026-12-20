@@ -1,3 +1,4 @@
 tasks_root = "tasks"
+default_workflow = "workflows/default.toml"
 source_excludes = [".git", "output"]
 jira_key_regex = "\\b[A-Z][A-Z0-9]+-\\d+\\b"

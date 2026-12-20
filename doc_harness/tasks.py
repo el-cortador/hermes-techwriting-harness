@@ -38,6 +38,27 @@ TYPE_DEFAULTS = {
     "review": ("file", "document", "review.md"),
 }
 
+DOCUMENT_TYPE_DEFAULTS = {
+    "review": "review",
+    "specification": "specification",
+    "ui-guide": "ui-guide",
+    "release-notes": "release-notes",
+}
+
+DEFAULT_FORMAL_DOCUMENTS = {
+    "user_guide": "new/user-guide.md",
+    "admin_guide": "new/admin-guide.md",
+    "previous_specification": "previous/specification.md",
+    "previous_test_program": "previous/test-program.md",
+    "previous_pilot_plan": "previous/pilot-plan.md",
+}
+
+DEFAULT_FORMAL_OUTPUTS = {
+    "specification": "formal/specification.md",
+    "test_program": "formal/test-program.md",
+    "pilot_plan": "formal/pilot-plan.md",
+}
+
 REGISTER_FIELDS = ["source_id", "original_path", "source_path", "sha256", "kind", "locator"]
 TRACE_FIELDS = ["requirement_id", "output_location", "source_ids", "status", "comment", "change_type"]
 PAIR_FIELDS = ["source_file", "target_file", "source_language", "target_language"]
@@ -125,6 +146,9 @@ def _write_task_toml(
     output_type: str,
     deliverables: list[str],
     requirements: list[str],
+    api_comparison: dict[str, str] | None,
+    formal_documents: dict[str, str] | None,
+    formal_outputs: dict[str, str] | None,
 ) -> None:
     lines = [
         f"id = {_toml_string(task_id)}",
@@ -154,6 +178,15 @@ def _write_task_toml(
                 "",
             ]
         )
+    for section, values in (
+        ("api_comparison", api_comparison),
+        ("formal_documents", formal_documents),
+        ("formal_outputs", formal_outputs),
+    ):
+        if values:
+            lines.append(f"[{section}]")
+            lines.extend(f"{key} = {_toml_string(value)}" for key, value in values.items())
+            lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -165,11 +198,14 @@ def new_task(
     sources: list[str | os.PathLike[str]],
     *,
     harness_root: str | os.PathLike[str] | None = None,
-    document_type: str = "generic",
+    document_type: str | None = None,
     input_mode: str | None = None,
     output_type: str | None = None,
     deliverables: list[str] | None = None,
     requirements: list[str] | None = None,
+    api_comparison: dict[str, str] | None = None,
+    formal_documents: dict[str, str] | None = None,
+    formal_outputs: dict[str, str] | None = None,
 ) -> Path:
     _validate_task_id(task_id)
     if task_type not in SUPPORTED_TYPES:
@@ -210,7 +246,20 @@ def new_task(
     default_input, default_output, default_deliverable = TYPE_DEFAULTS.get(task_type, ("file", "document", "document.md"))
     input_mode = input_mode or default_input
     output_type = output_type or default_output
-    deliverables = deliverables or [default_deliverable]
+    document_type = document_type or DOCUMENT_TYPE_DEFAULTS.get(task_type, "generic")
+    if task_type == "formal-docs":
+        formal_documents = formal_documents or DEFAULT_FORMAL_DOCUMENTS
+        formal_outputs = formal_outputs or DEFAULT_FORMAL_OUTPUTS
+        deliverables = deliverables or list(formal_outputs.values())
+    else:
+        deliverables = deliverables or [default_deliverable]
+    if task_type == "api-docs" and api_comparison is None and len(source_paths) == 2 and all(path.suffix.lower() in {".yaml", ".yml"} for path in source_paths):
+        api_comparison = {"documented_file": source_paths[0].name, "product_file": source_paths[1].name}
+    if task_type == "api-docs" and api_comparison is not None and not all(api_comparison.get(key) for key in ("documented_file", "product_file")):
+        raise HarnessError("api_comparison requires documented_file and product_file")
+    for section in (api_comparison, formal_documents, formal_outputs):
+        for value in (section or {}).values():
+            safe_relative_path(value)
     requirements = requirements or [goal]
     excludes = set(harness_config.get("source_excludes", [".git", "output"]))
     staging = Path(tempfile.mkdtemp(prefix=f".{task_id}-", dir=tasks_root))
@@ -234,7 +283,7 @@ def new_task(
                     "original_path": original,
                     "source_path": relative,
                     "sha256": digest,
-                    "kind": kind,
+                    "kind": "figma" if task_type == "ui-guide" and input_mode == "figma_export" and copied_path.suffix.lower() == ".json" else kind,
                     "locator": "",
                 }
             )
@@ -274,7 +323,18 @@ def new_task(
             output_type,
             deliverables,
             requirements,
+            api_comparison,
+            formal_documents,
+            formal_outputs,
         )
+        if task_type == "api-docs" and api_comparison:
+            from .checks.api_docs import compare_files, write_new_operations
+
+            operations = compare_files(
+                staging / "source" / api_comparison["documented_file"],
+                staging / "source" / api_comparison["product_file"],
+            )
+            write_new_operations(staging / "api-new-endpoints.tsv", operations)
         if target.exists():
             target.rmdir()
         staging.rename(target)
