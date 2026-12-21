@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+find /opt/data \( -path /opt/data/skills/docs-harness -o -path /opt/data/learned-skills \) -prune -o -exec chown hermes:hermes {} +
+find /opt/data/learned-skills -exec chown hermes:hermes {} +
+chmod 0755 /opt/data/skills /opt/data/learned-skills

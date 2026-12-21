@@ -86,6 +86,12 @@ class HermesDeploymentTest(unittest.TestCase):
         self.assertNotIn("pip install", text.split("/opt/hermes/.venv")[0] if "/opt/hermes/.venv" in text else "")
         self.assertNotIn("/opt/hermes/.venv/bin/pip", text)
         self.assertIn("PyYAML==6.0.3", text)
+        self.assertIn("COPY --chmod=0755 adapters/hermes/cont-init.d/00-docs-harness-permissions", text)
+        permissions = (ADAPTER / "cont-init.d/00-docs-harness-permissions").read_text(encoding="utf-8")
+        self.assertIn("find /opt/data", permissions)
+        self.assertIn("find /opt/data/learned-skills -exec chown hermes:hermes", permissions)
+        self.assertIn("-path /opt/data/skills/docs-harness", permissions)
+        self.assertNotIn("chown -R", permissions)
         env_example = (ADAPTER / ".env.example").read_text(encoding="utf-8")
         self.assertIn("HERMES_IMAGE=nousresearch/hermes-agent:v1.0.7", env_example)
         self.assertNotIn(":latest", env_example)
@@ -109,6 +115,31 @@ class HermesDeploymentTest(unittest.TestCase):
         combined = "\n".join(texts)
         for forbidden in ("system prune", "volume prune", "network prune", "down --volumes", "network_mode: host", "privileged: true"):
             self.assertNotIn(forbidden, combined)
+
+    def test_readme_documents_scoped_lifecycle_review_and_backup(self) -> None:
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for expected in (
+            "python preflight.py",
+            "docker compose run --rm --no-deps hermes setup",
+            "hermes webapp password --username docs-admin",
+            "docker compose exec hermes hermes curator lock docs-harness",
+            "docker compose exec hermes hermes webapp --status",
+            "/skills pending",
+            "/skills diff <id>",
+            "/skills approve <id>",
+            "/skills reject <id>",
+            "policy check, а не sandbox",
+            "а не к прямым записям",
+            "hermes-learned",
+            "docker compose stop",
+            "docker compose start",
+            "docker compose down",
+            "HERMES_DOCKER_SMOKE=1",
+            "HERMES_UI_SMOKE=1",
+        ):
+            self.assertIn(expected, readme)
+        for forbidden in ("docker system prune", "docker volume prune", "docker network prune", "down --volumes"):
+            self.assertNotIn(forbidden, readme)
 
     def test_preflight_rejects_moving_image_and_generic_resources(self) -> None:
         with self.assertRaises(preflight.PreflightError):
